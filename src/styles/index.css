@@ -1,0 +1,72 @@
+@import "tailwindcss";
+
+@layer base {
+  body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background-color: #ffffff;
+    color: #121212;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .font-editorial,
+  .font-display {
+    font-family: 'Newsreader', Georgia, 'Times New Roman', serif;
+  }
+}
+
+@keyframes popIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.96) translateY(4px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.animate-pop {
+  animation: popIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes gentleShake {
+  0%, 100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-5px);
+  }
+  40% {
+    transform: translateX(5px);
+  }
+  60% {
+    transform: translateX(-4px);
+  }
+  80% {
+    transform: translateX(4px);
+  }
+}
+
+.animate-shake {
+  animation: gentleShake 0.32s ease-in-out;
+}
+
+.nyt-tile {
+  transition: transform 0.1s ease, background-color 0.15s ease, color 0.15s ease;
+}
+
+.nyt-tile:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+.sticker-card {
+  box-shadow: 0 1px 2px rgba(18, 18, 18, 0.06);
+}
+
+.sticker-btn {
+  transition: transform 0.1s ease, background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.sticker-btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
