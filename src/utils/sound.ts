@@ -1,8 +1,25 @@
-export type SoundKind = 'tap' | 'win' | 'hit' | 'unlock';
+export type SoundKind =
+  | 'tap'
+  | 'win'
+  | 'hit'
+  | 'unlock'
+  | 'merge'
+  | 'complete'
+  | 'mismatch';
 
 type AudioContextConstructor = typeof AudioContext;
 
 let sharedAudioCtx: AudioContext | null = null;
+const MAX_RECENT_CUES = 25;
+const recentSoundCues: SoundKind[] = [];
+
+export function getRecentSoundCues(): SoundKind[] {
+  return [...recentSoundCues];
+}
+
+export function clearRecentSoundCues(): void {
+  recentSoundCues.length = 0;
+}
 
 function getAudioContext(): AudioContext | null {
   if (typeof window === 'undefined') return null;
@@ -61,26 +78,51 @@ function playTone(
 export function playSound(kind: SoundKind, muted: boolean): void {
   if (muted) return;
 
+  recentSoundCues.push(kind);
+  if (recentSoundCues.length > MAX_RECENT_CUES) {
+    recentSoundCues.splice(0, recentSoundCues.length - MAX_RECENT_CUES);
+  }
+
   try {
     const ctx = getAudioContext();
     if (!ctx) return;
 
     switch (kind) {
       case 'tap':
-        playTone(ctx, 520, 640, 0, 0.06, 'sine', 0.05);
+        // Crisp tactile click (540Hz -> 680Hz, 55ms)
+        playTone(ctx, 540, 680, 0, 0.055, 'sine', 0.05);
+        break;
+      case 'merge':
+        // Warm rising two-tone shimmer (440Hz + 659Hz gentle harmonic swell, 180ms)
+        playTone(ctx, 440, 523.25, 0, 0.16, 'sine', 0.055);
+        playTone(ctx, 659.25, 783.99, 0.02, 0.18, 'triangle', 0.045);
         break;
       case 'hit':
-        playTone(ctx, 190, 95, 0, 0.12, 'triangle', 0.07);
+      case 'mismatch':
+        // Soft low wooden thud (190Hz -> 92Hz + detuned harmonic)
+        playTone(ctx, 190, 92, 0, 0.13, 'triangle', 0.07);
+        playTone(ctx, 142, 74, 0, 0.11, 'sine', 0.045);
         break;
       case 'unlock':
+        // Bright two-note chime (D5 -> A5)
         playTone(ctx, 587.33, 587.33, 0, 0.1, 'sine', 0.06);
-        playTone(ctx, 880, 987.77, 0.09, 0.18, 'sine', 0.07);
+        playTone(ctx, 880, 880, 0.09, 0.18, 'sine', 0.07);
         break;
       case 'win':
-        playTone(ctx, 523.25, 523.25, 0, 0.11, 'triangle', 0.06);
-        playTone(ctx, 659.25, 659.25, 0.09, 0.11, 'triangle', 0.06);
-        playTone(ctx, 783.99, 783.99, 0.18, 0.12, 'triangle', 0.06);
-        playTone(ctx, 1046.5, 1046.5, 0.27, 0.24, 'sine', 0.07);
+        // Rich major-9th arpeggio (C5 -> E5 -> G5 -> B5 -> D6)
+        playTone(ctx, 523.25, 523.25, 0, 0.11, 'triangle', 0.055);
+        playTone(ctx, 659.25, 659.25, 0.08, 0.11, 'triangle', 0.055);
+        playTone(ctx, 783.99, 783.99, 0.16, 0.12, 'triangle', 0.055);
+        playTone(ctx, 987.77, 987.77, 0.24, 0.14, 'sine', 0.06);
+        playTone(ctx, 1174.66, 1174.66, 0.32, 0.24, 'sine', 0.065);
+        break;
+      case 'complete':
+        // Celebratory 4-note museum fanfare (C5 -> E5 -> G5 -> C6 with warm octave sustain)
+        playTone(ctx, 523.25, 523.25, 0, 0.13, 'triangle', 0.06);
+        playTone(ctx, 659.25, 659.25, 0.11, 0.13, 'triangle', 0.06);
+        playTone(ctx, 783.99, 783.99, 0.22, 0.15, 'triangle', 0.065);
+        playTone(ctx, 1046.5, 1046.5, 0.34, 0.38, 'sine', 0.075);
+        playTone(ctx, 523.25, 523.25, 0.34, 0.38, 'sine', 0.045);
         break;
     }
   } catch {

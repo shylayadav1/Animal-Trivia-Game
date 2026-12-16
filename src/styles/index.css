@@ -2,22 +2,62 @@
 
 @layer base {
   body {
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    background-color: #ffffff;
-    color: #121212;
+    font-family: 'Instrument Sans', system-ui, -apple-system, sans-serif;
+    background-color: #f3ede0;
+    color: #231f1c;
     -webkit-font-smoothing: antialiased;
   }
 
-  .font-editorial,
+  h1,
+  h2,
+  h3,
+  .font-ui,
   .font-display {
-    font-family: 'Newsreader', Georgia, 'Times New Roman', serif;
+    font-family: 'Fraunces', Georgia, serif;
   }
+}
+
+.font-mono-spec {
+  font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.sandstone-canvas {
+  background-color: #f3ede0;
+  background-image:
+    radial-gradient(circle at 50% 45%, transparent 55%, rgba(99, 91, 82, 0.09) 100%),
+    linear-gradient(to right, rgba(99, 91, 82, 0.12) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(99, 91, 82, 0.12) 1px, transparent 1px),
+    linear-gradient(to right, rgba(99, 91, 82, 0.07) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(99, 91, 82, 0.07) 1px, transparent 1px);
+  background-size: 100% 100%, 96px 96px, 96px 96px, 24px 24px, 24px 24px;
+}
+
+.archival-plate-shadow {
+  box-shadow:
+    0 2px 6px rgba(35, 31, 28, 0.08),
+    0 1px 0 rgba(255, 255, 255, 0.6) inset;
+}
+
+.la-item-rest {
+  box-shadow: 0 2px 6px rgba(35, 31, 28, 0.08);
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.16s ease;
+}
+
+.la-item-rest:hover {
+  transform: translateY(-2px) scale(1.025);
+  box-shadow: 0 8px 16px rgba(35, 31, 28, 0.12);
+}
+
+.la-item-grabbed {
+  transform: scale(1.09) rotate(2deg);
+  box-shadow: 0 14px 26px rgba(35, 31, 28, 0.18);
 }
 
 @keyframes popIn {
   0% {
     opacity: 0;
-    transform: scale(0.96) translateY(4px);
+    transform: scale(0.92) translateY(6px);
   }
   100% {
     opacity: 1;
@@ -26,47 +66,106 @@
 }
 
 .animate-pop {
-  animation: popIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: popIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-@keyframes gentleShake {
-  0%, 100% {
+@keyframes orbitMerge {
+  0% {
+    transform: scale(0.85) rotate(-10deg);
+    opacity: 0.7;
+  }
+  55% {
+    transform: scale(1.12) rotate(4deg);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1) rotate(0deg);
+    opacity: 1;
+  }
+}
+
+.animate-merge {
+  animation: orbitMerge 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes mergeBurst {
+  0% {
+    opacity: 0.95;
+    transform: scale(0.35);
+  }
+  70% {
+    opacity: 0.55;
+    transform: scale(1.45);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.85);
+  }
+}
+
+.animate-merge-burst {
+  animation: mergeBurst 0.42s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes gentleWiggle {
+  0%,
+  100% {
     transform: translateX(0);
   }
   20% {
-    transform: translateX(-5px);
+    transform: translateX(-6px) rotate(-2deg);
   }
-  40% {
-    transform: translateX(5px);
+  45% {
+    transform: translateX(6px) rotate(2deg);
   }
-  60% {
+  70% {
     transform: translateX(-4px);
   }
-  80% {
-    transform: translateX(4px);
+}
+
+.animate-wiggle {
+  animation: gentleWiggle 0.35s ease-in-out;
+}
+
+@keyframes confettiPop {
+  0% {
+    opacity: 1;
+    transform: translate(0, 0) scale(1) rotate(0deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--tx, 24px), var(--ty, -36px)) scale(0.5) rotate(140deg);
   }
 }
 
-.animate-shake {
-  animation: gentleShake 0.32s ease-in-out;
+.confetti-piece {
+  animation: confettiPop 0.65s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
-.nyt-tile {
-  transition: transform 0.1s ease, background-color 0.15s ease, color 0.15s ease;
+@keyframes onboardPulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(42, 111, 104, 0.35);
+  }
+  50% {
+    box-shadow: 0 0 0 8px rgba(42, 111, 104, 0);
+  }
 }
 
-.nyt-tile:active:not(:disabled) {
-  transform: scale(0.96);
+.animate-onboard-teal {
+  animation: onboardPulse 1.8s infinite;
 }
 
-.sticker-card {
-  box-shadow: 0 1px 2px rgba(18, 18, 18, 0.06);
+@keyframes shimmerHint {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(184, 90, 50, 0.42);
+  }
+  50% {
+    box-shadow: 0 0 0 7px rgba(184, 90, 50, 0.12);
+  }
 }
 
-.sticker-btn {
-  transition: transform 0.1s ease, background-color 0.15s ease, border-color 0.15s ease;
-}
-
-.sticker-btn:active:not(:disabled) {
-  transform: scale(0.97);
+.animate-shimmer-ochre {
+  animation: shimmerHint 1.4s ease-in-out infinite;
 }

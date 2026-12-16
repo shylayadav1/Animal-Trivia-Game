@@ -1,225 +1,270 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Sparkles } from 'lucide-react';
-import { AnimalDiveMode } from './components/AnimalDiveMode';
-import { CreatureGroupsMode } from './components/CreatureGroupsMode';
-import { StickerbookPage } from './components/StickerbookPage';
-import { TopBar } from './components/TopBar';
-import { getAllCreatures, getCreatureById } from './data/creatures';
-import { GameModeTab, ViewMode } from './types/critter';
-import { PuzzleDifficulty } from './utils/puzzleEngine';
-import { playSound, SoundKind } from './utils/sound';
-import {
-  AnimalDivePickRecord,
-  completeAnimalDiveInState,
-  CritterClashState,
-  loadCritterState,
-  saveCritterState,
-  unlockCreatureInState,
-} from './utils/storage';
+import { useEffect, useMemo, useState } from 'react';
+import { DiscoveryLibrary } from './components/DiscoveryLibrary';
+import { EncyclopediaModal } from './components/EncyclopediaModal';
+import { EvolutionCompleteModal } from './components/EvolutionCompleteModal';
+import { SpecimenDetailModal } from './components/SpecimenCard';
+import { TreeOfLifeModal } from './components/TreeOfLifeModal';
+import { WorkspaceCanvas } from './components/WorkspaceCanvas';
+import { Organism } from './data/evolutionData';
+import { useEvolutionGame } from './hooks/useEvolutionGame';
+
+function isEditableElement(el: EventTarget | null): boolean {
+  if (!(el instanceof HTMLElement)) return false;
+  const tag = el.tagName;
+  return (
+    tag === 'INPUT' ||
+    tag === 'TEXTAREA' ||
+    tag === 'SELECT' ||
+    el.isContentEditable
+  );
+}
 
 export function App() {
-  const creatures = useMemo(() => getAllCreatures(), []);
-  const [appState, setAppState] = useState<CritterClashState>(() =>
-    loadCritterState()
-  );
-  const [activeTab, setActiveTab] = useState<GameModeTab>('animal-dive');
-  const [unlockToast, setUnlockToast] = useState<string | null>(null);
+  const {
+    state,
+    currentChapter,
+    activeQuests,
+    slot1,
+    slot2,
+    pinSlot1,
+    discoveryToast,
+    mismatchMessage,
+    wiggleInstanceIds,
+    wiggleDock,
+    activeHint,
+    confetti,
+    mergeBurst,
+    showCompletionModal,
+    shimmerOrganismIds,
+    shimmerCatalystIds,
+    spawnWorkspaceItem,
+    duplicateWorkspaceItem,
+    moveWorkspaceItem,
+    removeWorkspaceItem,
+    cleanUpBoard,
+    restoreStarters,
+    combineAny,
+    selectForDock,
+    clearSlot1,
+    clearSlot2,
+    togglePinSlot1,
+    useHintSpark,
+    toggleViewMode,
+    toggleMute,
+    resetJournal,
+    dismissToast,
+    dismissMismatch,
+    dismissHint,
+    openCompletionModal,
+    closeCompletionModal,
+  } = useEvolutionGame();
+
+  const [showTreeModal, setShowTreeModal] = useState(false);
+  const [showEncyclopedia, setShowEncyclopedia] = useState(false);
+  const [inspectedOrganism, setInspectedOrganism] = useState<Organism | null>(null);
+
+  const activeQuestTargetIds = useMemo(() => {
+    const ids = new Set<string>();
+    for (const quest of activeQuests) {
+      for (const id of quest.targetOrganismIds) {
+        ids.add(id);
+      }
+    }
+    return ids;
+  }, [activeQuests]);
 
   useEffect(() => {
-    saveCritterState(appState);
-  }, [appState]);
-
-  useEffect(() => {
-    if (!unlockToast) return;
-    const timer = window.setTimeout(() => setUnlockToast(null), 3000);
-    return () => window.clearTimeout(timer);
-  }, [unlockToast]);
-
-  const handlePlaySound = useCallback(
-    (kind: SoundKind) => {
-      playSound(kind, appState.muted);
-    },
-    [appState.muted]
-  );
-
-  const handleSelectTab = useCallback(
-    (tab: GameModeTab) => {
-      playSound('tap', appState.muted);
-      setActiveTab(tab);
-    },
-    [appState.muted]
-  );
-
-  const handleToggleViewMode = useCallback(
-    (mode: ViewMode) => {
-      playSound('tap', appState.muted);
-      setAppState((prev) => ({
-        ...prev,
-        viewMode: mode,
-      }));
-    },
-    [appState.muted]
-  );
-
-  const handleToggleMute = useCallback(() => {
-    setAppState((prev) => {
-      const nextMuted = !prev.muted;
-      if (!nextMuted) {
-        playSound('tap', false);
-      }
-      return {
-        ...prev,
-        muted: nextMuted,
-      };
-    });
-  }, []);
-
-  const handleUnlockCreature = useCallback((creatureId: string) => {
-    setAppState((prev) => {
-      const { state: nextState, isNew } = unlockCreatureInState(
-        prev,
-        creatureId
-      );
-      if (isNew) {
-        const found = getCreatureById(creatureId);
-        if (found) {
-          setUnlockToast(`${found.emoji} ${found.commonName}`);
+    function handleKeyDown(e: KeyboardEvent) {
+      if (e.key === 'Escape') {
+        if (inspectedOrganism) {
+          e.preventDefault();
+          setInspectedOrganism(null);
+          return;
         }
-        playSound('unlock', prev.muted);
-      }
-      return nextState;
-    });
-  }, []);
-
-  const handleSaveDailyDive = useCallback(
-    (
-      dateKey: string,
-      picks: Array<AnimalDivePickRecord | null>,
-      completed: boolean
-    ) => {
-      setAppState((prev) => {
-        if (completed) {
-          return completeAnimalDiveInState(prev, dateKey, picks);
+        if (showCompletionModal) {
+          e.preventDefault();
+          closeCompletionModal();
+          return;
         }
-        return {
-          ...prev,
-          animalDive: {
-            ...prev.animalDive,
-            dateKey,
-            picks: [...picks],
-          },
-        };
-      });
-    },
-    []
-  );
+        if (showTreeModal) {
+          e.preventDefault();
+          setShowTreeModal(false);
+          return;
+        }
+        if (showEncyclopedia) {
+          e.preventDefault();
+          setShowEncyclopedia(false);
+          return;
+        }
+        if (discoveryToast) {
+          e.preventDefault();
+          dismissToast();
+          return;
+        }
+        if (activeHint) {
+          e.preventDefault();
+          dismissHint();
+          return;
+        }
+        if (slot1) {
+          e.preventDefault();
+          clearSlot1();
+        }
+        return;
+      }
 
-  const handleIncrementBonusDives = useCallback(() => {
-    setAppState((prev) => ({
-      ...prev,
-      animalDive: {
-        ...prev.animalDive,
-        bonusDivesPlayed: prev.animalDive.bonusDivesPlayed + 1,
-      },
-    }));
-  }, []);
+      if (
+        (e.key === 'h' || e.key === 'H') &&
+        !e.metaKey &&
+        !e.ctrlKey &&
+        !e.altKey
+      ) {
+        if (
+          isEditableElement(e.target) ||
+          isEditableElement(document.activeElement)
+        ) {
+          return;
+        }
+        if (
+          inspectedOrganism ||
+          showCompletionModal ||
+          showTreeModal ||
+          showEncyclopedia ||
+          discoveryToast?.isNew
+        ) {
+          return;
+        }
+        e.preventDefault();
+        useHintSpark();
+      }
+    }
 
-  const handleAdvanceCreatureGroups = useCallback(
-    (difficulty: PuzzleDifficulty, nextIndex: number) => {
-      setAppState((prev) => ({
-        ...prev,
-        creatureGroups: {
-          ...prev.creatureGroups,
-          juniorIndex:
-            difficulty === 'junior' ? nextIndex : prev.creatureGroups.juniorIndex,
-          masterIndex:
-            difficulty === 'master' ? nextIndex : prev.creatureGroups.masterIndex,
-        },
-      }));
-    },
-    []
-  );
-
-  const handleRecordSolvedPuzzle = useCallback((puzzleId: string) => {
-    setAppState((prev) => {
-      const prevSolved = prev.creatureGroups.solvedPuzzleIds;
-      const nextIds = prevSolved.includes(puzzleId)
-        ? prevSolved
-        : [...prevSolved, puzzleId];
-      return {
-        ...prev,
-        creatureGroups: {
-          ...prev.creatureGroups,
-          solvedPuzzleIds: nextIds,
-          solvedCount: prev.creatureGroups.solvedCount + 1,
-        },
-      };
-    });
-  }, []);
-
-  const unlockedCount = useMemo(() => {
-    const validIds = new Set(creatures.map((c) => c.id));
-    return appState.unlockedIds.filter((id) => validIds.has(id)).length;
-  }, [appState.unlockedIds, creatures]);
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [
+    inspectedOrganism,
+    showCompletionModal,
+    showTreeModal,
+    showEncyclopedia,
+    discoveryToast,
+    activeHint,
+    slot1,
+    closeCompletionModal,
+    dismissToast,
+    dismissHint,
+    clearSlot1,
+    useHintSpark,
+  ]);
 
   return (
-    <div className="min-h-screen bg-white text-[#121212]">
-      <TopBar
-        activeTab={activeTab}
-        onSelectTab={handleSelectTab}
-        viewMode={appState.viewMode}
-        onToggleViewMode={handleToggleViewMode}
-        muted={appState.muted}
-        onToggleMute={handleToggleMute}
-        unlockedCount={unlockedCount}
-        totalCount={creatures.length}
-      />
+    <div className="flex min-h-screen flex-col bg-[#F3EDE0] text-[#231F1C] lg:h-screen lg:flex-row lg:overflow-hidden">
+      {/* Left ~72%: Freeform Open Archival Vellum Workspace */}
+      <div className="flex min-h-[560px] flex-1 flex-col lg:w-[72%]">
+        <WorkspaceCanvas
+          state={state}
+          currentChapter={currentChapter}
+          activeQuests={activeQuests}
+          slot1={slot1}
+          slot2={slot2}
+          pinSlot1={pinSlot1}
+          discoveryToast={discoveryToast}
+          mismatchMessage={mismatchMessage}
+          wiggleInstanceIds={wiggleInstanceIds}
+          wiggleDock={wiggleDock}
+          activeHint={activeHint}
+          confetti={confetti}
+          mergeBurst={mergeBurst}
+          shimmerOrganismIds={shimmerOrganismIds}
+          shimmerCatalystIds={shimmerCatalystIds}
+          onMoveItem={moveWorkspaceItem}
+          onSpawnItem={spawnWorkspaceItem}
+          onDuplicateItem={duplicateWorkspaceItem}
+          onRemoveItem={removeWorkspaceItem}
+          onCombineAny={combineAny}
+          onSelectDockOrItem={selectForDock}
+          onClearSlot1={clearSlot1}
+          onClearSlot2={clearSlot2}
+          onTogglePinSlot1={togglePinSlot1}
+          onCleanUpBoard={cleanUpBoard}
+          onRestoreStarters={restoreStarters}
+          onUseHintSpark={useHintSpark}
+          onOpenTreeOfLife={() => setShowTreeModal(true)}
+          onOpenEncyclopedia={() => setShowEncyclopedia(true)}
+          onOpenCompletionModal={openCompletionModal}
+          onInspectOrganism={(org) => setInspectedOrganism(org)}
+          onToggleViewMode={toggleViewMode}
+          onToggleMute={toggleMute}
+          onDismissToast={dismissToast}
+          onDismissMismatch={dismissMismatch}
+          onDismissHint={dismissHint}
+        />
+      </div>
 
-      {unlockToast && (
-        <div
-          role="status"
-          aria-live="polite"
-          className="fixed right-4 bottom-4 z-40 animate-pop rounded-full bg-[#121212] px-4 py-2 text-xs font-semibold text-white shadow-lg"
-        >
-          <span className="inline-flex items-center gap-2">
-            <Sparkles className="h-3.5 w-3.5 text-[#F9DF6D]" />
-            Sticker Unlocked: {unlockToast}
-          </span>
-        </div>
+      {/* Right ~28%: Scrollable Linen Discovery Library */}
+      <div className="h-[420px] shrink-0 lg:h-full lg:w-[28%] lg:min-w-[290px] lg:max-w-[380px]">
+        <DiscoveryLibrary
+          discoveredOrganismIds={state.discoveredOrganismIds}
+          unlockedCatalystIds={state.unlockedCatalystIds}
+          slot1={slot1}
+          viewMode={state.viewMode}
+          activeHint={activeHint}
+          activeQuestTargetIds={activeQuestTargetIds}
+          shimmerOrganismIds={shimmerOrganismIds}
+          shimmerCatalystIds={shimmerCatalystIds}
+          onSelectItem={selectForDock}
+          onSpawnToBoard={(id, kind) => spawnWorkspaceItem(id, kind)}
+        />
+      </div>
+
+      {showTreeModal && (
+        <TreeOfLifeModal
+          discoveredOrganismIds={state.discoveredOrganismIds}
+          viewMode={state.viewMode}
+          onSelectOrganism={(org) => setInspectedOrganism(org)}
+          onClose={() => setShowTreeModal(false)}
+        />
       )}
 
-      <main className="mx-auto max-w-4xl px-3 py-5 sm:px-6 sm:py-8">
-        <div hidden={activeTab !== 'animal-dive'}>
-          <AnimalDiveMode
-            viewMode={appState.viewMode}
-            diveSave={appState.animalDive}
-            onSaveDailyDive={handleSaveDailyDive}
-            onIncrementBonusDives={handleIncrementBonusDives}
-            onUnlockCreature={handleUnlockCreature}
-            onPlaySound={handlePlaySound}
-          />
-        </div>
+      {showEncyclopedia && (
+        <EncyclopediaModal
+          discoveredOrganismIds={state.discoveredOrganismIds}
+          completedQuestIds={state.completedQuestIds}
+          sparks={state.sparks}
+          viewMode={state.viewMode}
+          onSelectOrganism={(org) => setInspectedOrganism(org)}
+          onResetJournal={resetJournal}
+          onClose={() => setShowEncyclopedia(false)}
+        />
+      )}
 
-        <div hidden={activeTab !== 'creature-groups'}>
-          <CreatureGroupsMode
-            viewMode={appState.viewMode}
-            onUnlockCreature={handleUnlockCreature}
-            onPlaySound={handlePlaySound}
-            savedProgress={appState.creatureGroups}
-            onAdvancePuzzle={handleAdvanceCreatureGroups}
-            onRecordSolvedPuzzle={handleRecordSolvedPuzzle}
-          />
-        </div>
+      {showCompletionModal && (
+        <EvolutionCompleteModal
+          completedQuestIds={state.completedQuestIds}
+          sparks={state.sparks}
+          onViewTreeOfLife={() => {
+            closeCompletionModal();
+            setShowTreeModal(true);
+          }}
+          onOpenEncyclopedia={() => {
+            closeCompletionModal();
+            setShowEncyclopedia(true);
+          }}
+          onResetJournal={() => {
+            resetJournal();
+          }}
+          onClose={closeCompletionModal}
+        />
+      )}
 
-        {activeTab === 'stickerbook' && (
-          <StickerbookPage
-            creatures={creatures}
-            unlockedIds={appState.unlockedIds}
-            viewMode={appState.viewMode}
-            onPlaySound={handlePlaySound}
-          />
-        )}
-      </main>
+      {inspectedOrganism && (
+        <SpecimenDetailModal
+          organism={inspectedOrganism}
+          viewMode={state.viewMode}
+          discoveredOrganismIds={state.discoveredOrganismIds}
+          onToggleViewMode={toggleViewMode}
+          onClose={() => setInspectedOrganism(null)}
+        />
+      )}
     </div>
   );
 }
